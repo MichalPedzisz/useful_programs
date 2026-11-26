@@ -218,6 +218,29 @@ Każdy model zapisujemy jako układ równań pierwszego rzędu dla stanu $(x,y,v
 Poniższy fragment pokazuje implementację kroku RK4 i przyspieszenia w modelu kwadratowym. **Kompletny, uruchamialny skrypt** z generowaniem wszystkich wykresów i kontrolą wyniku znajduje się w pliku [generuj_wykresy.py](./generuj_wykresy.py).
 
 ```python
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Parametry symulacji w jednostkach SI
+G = 9.81
+V0 = 36.0
+ALPHA_DEG = 46.0
+ALPHA = np.deg2rad(ALPHA_DEG)
+MASS = 0.145
+RHO = 1.225
+CD = 0.47
+RADIUS = 0.0366
+AREA = np.pi * RADIUS**2
+BETA = 0.15
+K_QUAD = RHO * CD * AREA / (2 * MASS)
+DT = 0.002
+
+OUT = Path(__file__).resolve().parent / "files" / "rzut_ukosny"
+OUT.mkdir(parents=True, exist_ok=True)
+
+
 def przyspieszenie(vx, vy, model):
     speed = np.hypot(vx, vy)
     if model == "Bez oporu":
@@ -246,6 +269,7 @@ def krok_rk4(stan, dt, model):
 Aby odtworzyć wyniki, zainstaluj `numpy` i `matplotlib`, a następnie uruchom:
 
 ```bash
+python -m pip install numpy matplotlib
 python generuj_wykresy.py
 ```
 
