@@ -266,6 +266,116 @@ def krok_rk4(stan, dt, model):
     return stan + (dt / 6.0) * (k1 + 2*k2 + 2*k3 + k4)
 ```
 
+Poniższy fragment tworzy wykresy i zapisuje je jako pliki PNG. W przykładzie
+zmienne `wyniki` i `modele` pochodzą z symulacji przeprowadzonej dla trzech modeli;
+każdy element `wyniki[model]` zawiera czasy i macierz stanu
+`(x, y, v_x, v_y)`.
+
+```python
+COLORS = {
+    "Bez oporu": "#2463A6",
+    "Liniowy": "#D47722",
+    "Kwadratowy": "#168578",
+}
+
+
+def zapisz(fig, nazwa):
+    fig.savefig(OUT / f"{nazwa}.png", dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
+# Trajektorie na wspólnych osiach.
+fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
+for model, (czasy, stany) in wyniki.items():
+    ax.plot(
+        stany[:, 0],
+        stany[:, 1],
+        color=COLORS[model],
+        label=model,
+    )
+ax.set(
+    xlabel="Położenie poziome x [m]",
+    ylabel="Wysokość y [m]",
+    title=f"Tor ruchu: v0 = {V0:g} m/s, alpha = {ALPHA_DEG:g} deg",
+)
+ax.set_ylim(bottom=0)
+ax.legend()
+zapisz(fig, "trajektorie")
+
+# Położenie i składowe prędkości w funkcji czasu.
+fig, axes = plt.subplots(2, 1, figsize=(9, 7), layout="constrained")
+for model, (czasy, stany) in wyniki.items():
+    axes[0].plot(
+        czasy, stany[:, 0],
+        color=COLORS[model], label=f"x(t), {model}",
+    )
+    axes[0].plot(
+        czasy, stany[:, 1],
+        color=COLORS[model], linestyle="--", label=f"y(t), {model}",
+    )
+    axes[1].plot(
+        czasy, stany[:, 2],
+        color=COLORS[model], label=f"v_x(t), {model}",
+    )
+    axes[1].plot(
+        czasy, stany[:, 3],
+        color=COLORS[model], linestyle="--", label=f"v_y(t), {model}",
+    )
+axes[0].set(ylabel="Położenie [m]", title="Składowe położenia")
+axes[1].set(
+    xlabel="Czas t [s]",
+    ylabel="Prędkość [m/s]",
+    title="Składowe prędkości",
+)
+for ax in axes:
+    ax.legend(ncol=2, fontsize=8)
+zapisz(fig, "polozenie_predkosc")
+
+# Składowe przyspieszenia w funkcji czasu.
+fig, axes = plt.subplots(2, 1, figsize=(9, 6.5), layout="constrained")
+for model, (czasy, stany) in wyniki.items():
+    przyspieszenia = np.asarray([
+        przyspieszenie(vx, vy, model)
+        for vx, vy in stany[:, 2:4]
+    ])
+    axes[0].plot(
+        czasy, przyspieszenia[:, 0],
+        color=COLORS[model], label=model,
+    )
+    axes[1].plot(
+        czasy, przyspieszenia[:, 1],
+        color=COLORS[model], label=model,
+    )
+axes[0].set(
+    ylabel="Przyspieszenie ax [m/s^2]",
+    title="Składowa pozioma",
+)
+axes[1].set(
+    xlabel="Czas t [s]",
+    ylabel="Przyspieszenie ay [m/s^2]",
+    title="Składowa pionowa",
+)
+for ax in axes:
+    ax.legend()
+zapisz(fig, "przyspieszenie")
+
+# Energia mechaniczna w funkcji czasu.
+fig, ax = plt.subplots(figsize=(9, 4.5), layout="constrained")
+for model, (czasy, stany) in wyniki.items():
+    energia = (
+        0.5 * MASS * (stany[:, 2]**2 + stany[:, 3]**2)
+        + MASS * G * stany[:, 1]
+    )
+    ax.plot(czasy, energia, color=COLORS[model], label=model)
+ax.set(
+    xlabel="Czas t [s]",
+    ylabel="Energia mechaniczna [J]",
+    title="Zmiana energii mechanicznej podczas lotu",
+)
+ax.legend()
+zapisz(fig, "energia")
+```
+
 Aby odtworzyć wyniki, zainstaluj `numpy` i `matplotlib`, a następnie uruchom:
 
 ```bash
